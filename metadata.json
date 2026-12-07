@@ -1,0 +1,6 @@
+{
+  "name": "Serenity Custom Camping Trailers",
+  "description": "Workshop management and production tracking system for Serenity Custom Camping Trailers off-road overland fabrication.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
