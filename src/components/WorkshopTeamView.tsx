@@ -216,22 +216,29 @@ export const WorkshopTeamView: React.FC<WorkshopTeamViewProps> = ({
                         build: TrailerBuild;
                         assignedTrades: TradeKey[];
                       }>
-                    ).map(({ build, assignedTrades }) => (
-                      <button
-                        key={build.id}
-                        type="button"
-                        onClick={() => onInspectBuild(build.id)}
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded bg-white border border-stone-200 hover:border-stone-300 text-left text-xs transition-colors"
-                      >
-                        <span className="font-medium text-[#1F1D1C] truncate">
-                          Unit #{build.unitNumber} · {build.modelName}
-                        </span>
-                        <span className="text-[11px] text-stone-600 shrink-0">
-                          {assignedTrades.map((t) => TRADE_LABELS[t].split(' ')[0]).join(', ')} ·
-                          Stage {build.currentStage}
-                        </span>
-                      </button>
-                    ))}
+                    ).map(({ build, assignedTrades }) => {
+                      const trimmedClient = build.clientName.trim();
+                      const parts = trimmedClient.split(/\s+/);
+                      const buyerSurname =
+                        parts.length > 1 ? parts.slice(1).join(' ') : trimmedClient;
+
+                      return (
+                        <button
+                          key={build.id}
+                          type="button"
+                          onClick={() => onInspectBuild(build.id)}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded bg-white border border-stone-200 hover:border-stone-300 text-left text-xs transition-colors"
+                        >
+                          <span className="font-medium text-[#1F1D1C] truncate">
+                            Unit #{build.unitNumber} · {buyerSurname}
+                          </span>
+                          <span className="text-[11px] text-stone-600 shrink-0">
+                            {assignedTrades.map((t) => TRADE_LABELS[t].split(' ')[0]).join(', ')} ·
+                            Stage {build.currentStage}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
