@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
+  GitBranch,
   LayoutGrid,
   SlidersHorizontal,
   Table2,
@@ -21,10 +22,11 @@ import {
   getDaysUntilDate,
   summarizeTrailerOptions,
 } from '../utils/trailerPricing';
+import { FabricationTreeView } from './FabricationTreeView';
 import { StaffAvatar } from './StaffAvatar';
 
 type FilterTab = 'all-active' | 'in-fabrication' | 'ready-qa' | 'completed';
-type LayoutMode = 'cards' | 'board';
+type LayoutMode = 'cards' | 'board' | 'tree';
 
 interface CommandCenterViewProps {
   builds: TrailerBuild[];
@@ -32,6 +34,7 @@ interface CommandCenterViewProps {
   onAdvanceStage: (buildId: string) => void;
   onCompleteFinalQa: (buildId: string) => void;
   onInspectBuild: (buildId: string) => void;
+  onToggleFabricationTask: (buildId: string, taskId: string) => void;
   onOpenQuotations: () => void;
 }
 
@@ -50,10 +53,12 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   onAdvanceStage,
   onCompleteFinalQa,
   onInspectBuild,
+  onToggleFabricationTask,
   onOpenQuotations,
 }) => {
   const [activeTab, setActiveTab] = useState<FilterTab>('all-active');
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('cards');
+  const [selectedTreeBuildId, setSelectedTreeBuildId] = useState<string | null>(null);
 
   const staffMap = useMemo(() => {
     const map = new Map<string, StaffMember>();
@@ -169,6 +174,18 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
               <Table2 className="h-3.5 w-3.5" />
               <span>Production Board</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setLayoutMode('tree')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                layoutMode === 'tree'
+                  ? 'bg-white text-[#1F1D1C] shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              <span>Fabrication Tree</span>
+            </button>
           </div>
         </div>
 
@@ -196,8 +213,17 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         </div>
       </div>
 
-      {/* Empty State */}
-      {filteredBuilds.length === 0 ? (
+      {/* Fabrication Tree View OR Empty State / Cards / Board */}
+      {layoutMode === 'tree' ? (
+        <FabricationTreeView
+          builds={builds}
+          staff={staff}
+          selectedBuildId={selectedTreeBuildId}
+          onSelectBuild={setSelectedTreeBuildId}
+          onToggleTask={onToggleFabricationTask}
+          onInspectBuild={onInspectBuild}
+        />
+      ) : filteredBuilds.length === 0 ? (
         <div className="bg-white border border-stone-200 rounded-lg p-10 text-center">
           <p className="text-sm font-semibold text-[#1F1D1C]">
             No trailers in &ldquo;{tabs.find((t) => t.id === activeTab)?.label}&rdquo;
@@ -424,9 +450,18 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                           ? '6. Final QA & Handover'
                           : `${build.currentStage}. ${currentStageName}`}
                       </span>
-                      <span className="font-mono text-[11px] text-stone-500 tabular-nums">
-                        {build.completed ? '100%' : `${Math.round((build.currentStage / 6) * 100)}%`}
-                      </span>
+                      <div className="flex items-center gap-2 font-mono text-[11px] text-stone-500 tabular-nums">
+                        <span>
+                          {build.fabricationTasks.filter((t) => t.status === 'done').length}/
+                          {build.fabricationTasks.length} jobs
+                        </span>
+                        <span aria-hidden="true" className="text-stone-300">
+                          ·
+                        </span>
+                        <span>
+                          {build.completed ? '100%' : `${Math.round((build.currentStage / 6) * 100)}%`}
+                        </span>
+                      </div>
                     </div>
 
                     <div
@@ -516,18 +551,32 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                 </div>
 
                 {/* Card Footer Actions */}
-                <div className="px-5 py-3.5 border-t border-stone-100 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onInspectBuild(build.id);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-stone-500" />
-                    <span>Options & BOM</span>
-                  </button>
+                <div className="px-5 py-3.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onInspectBuild(build.id);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-stone-500" />
+                      <span>Options</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTreeBuildId(build.id);
+                        setLayoutMode('tree');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <GitBranch className="h-3.5 w-3.5 text-[#C66A48]" />
+                      <span>Tree</span>
+                    </button>
+                  </div>
 
                   {build.completed ? (
                     <span className="text-xs font-medium text-[#059669] inline-flex items-center gap-1">

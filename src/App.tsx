@@ -17,6 +17,7 @@ export default function App() {
     state,
     toasts,
     dismissToast,
+    toggleFabricationTask,
     advanceBuildStage,
     completeFinalQa,
     reassignCrew,
@@ -128,6 +129,7 @@ export default function App() {
               onAdvanceStage={advanceBuildStage}
               onCompleteFinalQa={completeFinalQa}
               onInspectBuild={(id) => setSelectedBuildId(id)}
+              onToggleFabricationTask={toggleFabricationTask}
               onOpenQuotations={() => setActiveView('quotations')}
             />
           )}

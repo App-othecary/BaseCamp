@@ -186,8 +186,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Footer with Subtle Reset Demo Data */}
       <div className="relative px-4 py-4 border-t border-[#312D2B] space-y-3">
         <div className="flex items-center justify-between text-xs text-stone-400 px-1">
-          <span>Floor Lead</span>
-          <span className="text-stone-200 font-medium">Marcus Vance</span>
+          <span>QA & Floor Lead</span>
+          <span className="text-stone-200 font-medium">Matthew (M)</span>
         </div>
         <button
           type="button"

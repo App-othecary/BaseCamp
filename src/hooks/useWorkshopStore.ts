@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  createBuildFabricationTasks,
+  normalizeBranchProgression,
+} from '../data/fabricationChart';
 import { INITIAL_WORKSHOP_STATE } from '../data/seedData';
 import {
   BomLineItem,
@@ -7,6 +11,7 @@ import {
   ManagerAlert,
   Quotation,
   StaffMember,
+  TECH_ROLE_META,
   TRAILER_MODEL_NAME,
   ToastNotification,
   TrailerBuild,
@@ -20,7 +25,7 @@ import {
   summarizeTrailerOptions,
 } from '../utils/trailerPricing';
 
-const STORAGE_KEY = 'basecamp_workshop_state_v3';
+const STORAGE_KEY = 'basecamp_workshop_state_v4';
 
 function cloneSeed(): WorkshopState {
   return JSON.parse(JSON.stringify(INITIAL_WORKSHOP_STATE)) as WorkshopState;
@@ -42,7 +47,12 @@ function loadState(): WorkshopState {
       return cloneSeed();
     }
     return {
-      builds: parsed.builds,
+      builds: parsed.builds.map((b) => ({
+        ...b,
+        fabricationTasks: Array.isArray(b.fabricationTasks)
+          ? normalizeBranchProgression(b.fabricationTasks)
+          : createBuildFabricationTasks(b.id, b.completed ? 7 : Math.max(0, b.currentStage - 1)),
+      })),
       quotes: parsed.quotes,
       inventory: parsed.inventory,
       staff: parsed.staff,
@@ -85,6 +95,56 @@ export function useWorkshopStore() {
       }, duration);
     });
   }, []);
+
+  const toggleFabricationTask = useCallback(
+    (buildId: string, taskId: string) => {
+      const build = state.builds.find((b) => b.id === buildId);
+      if (!build) return;
+      const targetTask = build.fabricationTasks.find((t) => t.id === taskId);
+      if (!targetTask) return;
+
+      const markingDone = targetTask.status !== 'done';
+      const nowIso = new Date().toISOString();
+
+      const updatedRaw = build.fabricationTasks.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              status: markingDone ? ('done' as const) : ('pending' as const),
+              completedAt: markingDone ? nowIso : undefined,
+            }
+          : t
+      );
+
+      const normalized = normalizeBranchProgression(updatedRaw);
+      const nextActiveForTech = normalized.find(
+        (t) => t.owner === targetTask.owner && t.status === 'in_progress'
+      );
+      const techMeta = TECH_ROLE_META[targetTask.owner];
+
+      setState((prev) => ({
+        ...prev,
+        builds: prev.builds.map((b) =>
+          b.id === buildId ? { ...b, fabricationTasks: normalized } : b
+        ),
+      }));
+
+      if (markingDone) {
+        pushToasts([
+          {
+            id: createId('toast'),
+            category: 'stage_advance',
+            priority: 'normal',
+            title: `${techMeta.code} (${techMeta.name}) · Job Done on Unit #${build.unitNumber}`,
+            message: nextActiveForTech
+              ? `Next up (Day ${nextActiveForTech.sequenceDay}): ${nextActiveForTech.title}`
+              : `${techMeta.name} completed all assigned jobs on Unit #${build.unitNumber}.`,
+          },
+        ]);
+      }
+    },
+    [state.builds, pushToasts]
+  );
 
   const advanceBuildStage = useCallback(
     (buildId: string) => {
@@ -315,6 +375,7 @@ export function useWorkshopStore() {
         crew,
         options: { ...quote.options },
         bom: quote.bom,
+        fabricationTasks: createBuildFabricationTasks(newBuildId, 0),
         stageHistory: [
           {
             stage: 1,
@@ -512,7 +573,7 @@ export function useWorkshopStore() {
         category: 'stage_advance',
         priority: 'normal',
         title: 'Demo Data Restored',
-        message: 'Workshop builds, quotes, inventory, and manager alerts reset to defaults.',
+        message: 'Workshop builds, fabrication trees, quotes, and stock reset to defaults.',
       },
     ]);
   }, [pushToasts]);
@@ -521,6 +582,7 @@ export function useWorkshopStore() {
     state,
     toasts,
     dismissToast,
+    toggleFabricationTask,
     advanceBuildStage,
     completeFinalQa,
     reassignCrew,

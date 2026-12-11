@@ -20,6 +20,60 @@ export const TRADE_LABELS: Record<TradeKey, string> = {
   interior: 'Interior Fit-out',
 };
 
+export type TechCode = 'NG' | 'M' | 'Z' | 'C' | 'B';
+
+export const TECH_ROLE_META: Record<
+  TechCode,
+  { code: TechCode; name: string; role: string; branchTitle: string }
+> = {
+  NG: {
+    code: 'NG',
+    name: 'New Guy',
+    role: 'Apprentice · Ali Shell & Paint Prep',
+    branchTitle: 'NG · New Guy (Apprentice)',
+  },
+  M: {
+    code: 'M',
+    name: 'Matthew',
+    role: 'Hardware, Plumbing & Final QC',
+    branchTitle: 'M · Matthew',
+  },
+  Z: {
+    code: 'Z',
+    name: 'Zamzi',
+    role: 'Steel Cutting, Welding & 12V Wiring',
+    branchTitle: 'Z · Zamzi',
+  },
+  C: {
+    code: 'C',
+    name: 'Charles',
+    role: 'Axle Prep, Carpets, Pantry & Finishing',
+    branchTitle: 'C · Charles',
+  },
+  B: {
+    code: 'B',
+    name: 'Ben',
+    role: 'Roof, Canvas, Doors & Exterior Fit-out',
+    branchTitle: 'B · Ben',
+  },
+};
+
+export type FabricationTaskStatus = 'pending' | 'in_progress' | 'done';
+
+export interface FabricationTask {
+  id: string;
+  templateId: string;
+  title: string;
+  days: number | null;
+  owner: TechCode;
+  collaborators?: TechCode[];
+  sequenceDay: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  sequenceEndDay?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  isNextTrailerParallel: boolean;
+  status: FabricationTaskStatus;
+  completedAt?: string;
+}
+
 export type StaffDepartment =
   | 'Welding & Chassis'
   | 'Body & Cladding'
@@ -29,6 +83,7 @@ export type StaffDepartment =
 
 export interface StaffMember {
   id: string;
+  techCode?: TechCode;
   name: string;
   role: string;
   department: StaffDepartment;
@@ -123,6 +178,7 @@ export interface TrailerBuild {
   bom: BomLineItem[];
   stageHistory: StageLogEntry[];
   options: TrailerBuildOptions;
+  fabricationTasks: FabricationTask[];
   notes: string;
 }
 

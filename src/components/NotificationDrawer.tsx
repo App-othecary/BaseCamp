@@ -102,7 +102,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                 Production Manager Alerts
               </h2>
               <p className="text-[11px] text-stone-300 truncate">
-                Marcus Vance · {unreadCount} unread
+                Matthew (M · QA Lead) · {unreadCount} unread
               </p>
             </div>
           </div>
